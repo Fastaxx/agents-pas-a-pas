@@ -1,0 +1,5 @@
+__pycache__/
+.env
+*.token
+.credentials.json
+.claude/settings.local.json

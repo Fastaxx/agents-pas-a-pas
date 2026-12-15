@@ -1,0 +1,54 @@
+name: claude-ferme
+
+services:
+  claude:
+    build:
+      context: .
+      args:
+        UID: ${UID_HOTE:-1000}
+        GID: ${GID_HOTE:-1000}
+    networks: [ferme]              # aucun autre reseau : pas de route vers Internet
+    depends_on:
+      proxy: {condition: service_healthy}
+    environment:
+      HTTPS_PROXY: http://proxy:3128
+      HTTP_PROXY: http://proxy:3128
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      DISABLE_UPDATES: "1"
+      # Facultatif, pour l'usage sans interface (-p) : repris de votre terminal.
+      CLAUDE_CODE_OAUTH_TOKEN:
+      ANTHROPIC_API_KEY:
+    volumes:
+      - ${PROJET:?Lancez ce conteneur avec le script claude-ferme}:/travail
+      - config:/home/node/.claude
+    read_only: true                # le systeme du conteneur est en lecture seule
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    mem_limit: 4g
+    cpus: 2
+
+  proxy:
+    build: proxy
+    networks: [ferme, sortie]      # le seul a toucher les deux cotes
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "3128"]
+      interval: 2s
+      retries: 15
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  ferme:
+    internal: true
+    driver_opts:
+      # Sans cette ligne, le conteneur peut joindre les services de VOTRE machine
+      # (Jupyter, base de donnees...) par la passerelle Docker. Docker 28 ou plus.
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  sortie:
+
+volumes:
+  config:

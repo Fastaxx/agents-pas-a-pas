@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Lance Claude Code dans un conteneur ferme, sur UN dossier de projet.
+#
+#   claude-ferme ~/mon-projet                  session normale
+#   claude-ferme ~/mon-projet --permission-mode plan
+#   claude-ferme ~/mon-projet --lancer python3 test.py   une commande, sans Claude
+#   claude-ferme --journal                     ce qui a essaye de sortir
+#   claude-ferme --construire                  apres un changement du Dockerfile ou des domaines
+#   claude-ferme --arret                       arrete le proxy
+#   claude-ferme --tout-effacer                images, reseaux et connexion enregistree
+set -euo pipefail
+
+ici="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+export UID_HOTE="$(id -u)" GID_HOTE="$(id -g)" PROJET="${PROJET:-/nulle-part}"
+compose=(docker compose -f "$ici/compose.yaml")
+
+case "${1:-}" in
+  "" | -h | --help) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  --journal) "${compose[@]}" logs --no-log-prefix proxy | grep -v transaction-end || true; exit 0 ;;
+  --construire) "${compose[@]}" build && exec "${compose[@]}" up -d proxy ;;
+  --arret) exec "${compose[@]}" down ;;
+  --tout-effacer) exec "${compose[@]}" down --volumes --rmi local ;;
+  -*) echo "Option inconnue : $1 (voir --help)" >&2; exit 1 ;;
+esac
+
+PROJET="$(cd "$1" && pwd)"; shift
+if [[ "$PROJET" == "$HOME" || "$PROJET" == / ]]; then
+  echo "Refus : donnez un dossier de projet, pas $PROJET en entier." >&2
+  exit 1
+fi
+
+options=()
+# L'historique git est en lecture seule : l'agent propose, c'est vous qui validez.
+[[ -e "$PROJET/.git" ]] && options+=(-v "$PROJET/.git:/travail/.git:ro")
+if [[ "${1:-}" == --lancer ]]; then
+  [[ $# -ge 2 ]] || { echo "Il manque la commande apres --lancer." >&2; exit 1; }
+  options+=(--entrypoint "$2"); shift 2
+fi
+[[ -t 0 && -t 1 ]] || options+=(-T)
+
+exec "${compose[@]}" run --rm --quiet-pull "${options[@]}" claude "$@"
