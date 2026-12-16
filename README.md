@@ -57,8 +57,8 @@ les domaines dans `conteneur/proxy/domaines-autorises.txt`.
 
 ## Ce qui a été testé
 
-Le conteneur a été testé en décembre 2026 sous Debian, avec Docker 29.9 et Claude Code 2.1.345. Il n'a pas été essayé
-sous macOS ni WSL2. `verifier-isolement.sh` utilise `hostname -I`, qui n'existe pas sous macOS.
+Le conteneur a été testé en décembre 2026 sous Debian, avec Docker 29.9 et Claude Code 2.1.345, y compris la connexion
+avec un vrai compte claude.ai. Il n'a pas été essayé sous macOS ni WSL2. `verifier-isolement.sh` utilise `hostname -I`, qui n'existe pas sous macOS.
 
 ## Licence
 

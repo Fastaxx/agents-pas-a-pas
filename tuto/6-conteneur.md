@@ -76,6 +76,18 @@ Les deux doivent échouer. Dans un autre terminal, regardez ce que le proxy a vu
 
 `TCP_DENIED` : refusé. `TCP_TUNNEL` : autorisé. Prenez l'habitude d'y jeter un œil après une longue session.
 
+Un échec n'apparaît pas toujours ici. `pip`, par exemple, n'est pas dans l'image : la commande échoue avant même
+d'essayer le réseau. Et si Claude vous dit avoir téléchargé quelque chose, comparez avec le journal.
+
+### Et les lignes `mcp-proxy.anthropic.com` ?
+
+Vous en verrez sans doute beaucoup au démarrage, toutes refusées. Ce sont les **connecteurs** de votre compte
+claude.ai (messagerie, agenda, fichiers en ligne). Claude Code essaie de les charger dès que vous êtes connecté, et
+leur trafic [passe par ce domaine](https://code.claude.com/docs/en/network-config).
+
+C'est voulu : un agent qui travaille sur un code n'a pas besoin de lire vos mails. N'ajoutez pas ce domaine à la
+liste.
+
 ## Il me manque un paquet
 
 C'est voulu : **on installe à la construction, pas pendant la session**. Ajoutez-le dans `conteneur/Dockerfile` :
@@ -100,7 +112,7 @@ documentation d'un outil, téléchargez-la vous-même et mettez-la dans le dossi
 |---|---|---|
 | Réseau `internal` | `compose.yaml` | Toute sortie qui évite le proxy |
 | Passerelle `isolated` | `compose.yaml` | L'accès aux services de votre machine (Jupyter, base de données…) |
-| Liste de domaines | `proxy/domaines-autorises.txt` | Les paquets, les sites, les dépôts |
+| Liste de domaines | `proxy/domaines-autorises.txt` | Les paquets, les sites, les dépôts, les connecteurs de votre compte |
 | `WebSearch` et `WebFetch` retirés | `managed-settings.json` | La recherche web, voir ci-dessous |
 | Un seul dossier partagé | `claude-ferme` | La lecture de vos clés et de vos autres projets |
 | `.git` en lecture seule | `claude-ferme` | Un historique réécrit, un hook piégé |
